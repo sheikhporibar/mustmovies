@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Must Movies — Admin Panel</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+  <!-- ── HEADER ── -->
+  <header class="site-header" role="banner">
+    <div class="site-header__logo">MUST<span>MOVIES</span></div>
+    <div class="header-actions">
+      <a href="index.html" class="btn btn-ghost">← Homepage</a>
+      <span class="header-user" id="header-user-email"></span>
+      <button class="btn btn-ghost" id="logout-btn">Sign Out</button>
+    </div>
+  </header>
+
+  <!-- ── ADMIN LAYOUT ── -->
+  <div class="admin-layout">
+
+    <!-- Page Header -->
+    <div class="admin-page-header">
+      <div>
+        <h1 class="admin-page-title">Admin Panel</h1>
+        <small class="admin-page-title" style="font-family:var(--font-body);font-size:0.8rem;color:var(--c-text-muted);letter-spacing:0;display:block;margin-top:4px">Manage your movie library</small>
+      </div>
+      <div class="admin-actions-bar">
+        <button class="btn btn-ghost" id="btn-seed">🌱 Seed Sample Data</button>
+        <button class="btn btn-primary" id="btn-add-movie">+ Add Movie</button>
+      </div>
+    </div>
+
+    <!-- Stats Bar -->
+    <div class="stats-bar" id="stats-bar">
+      <div class="stat-card">
+        <div class="stat-card__label">Total Movies</div>
+        <div class="stat-card__value" id="stat-total">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card__label">Genres</div>
+        <div class="stat-card__value" id="stat-genres">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card__label">Top Rated</div>
+        <div class="stat-card__value" id="stat-top-rated">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card__label">Latest Added</div>
+        <div class="stat-card__value" id="stat-latest" style="font-size:1rem;margin-top:4px">—</div>
+      </div>
+    </div>
+
+    <!-- Table filter bar -->
+    <div style="display:flex;gap:12px;margin-bottom:16px;align-items:center;flex-wrap:wrap">
+      <input type="search" id="table-search" placeholder="Filter movies…"
+        style="background:var(--c-surface);border:1px solid var(--c-border);border-radius:8px;padding:9px 14px;color:var(--c-text);font-family:var(--font-body);font-size:0.875rem;outline:none;width:260px">
+      <select id="table-genre-filter"
+        style="background:var(--c-surface);border:1px solid var(--c-border);border-radius:8px;padding:9px 14px;color:var(--c-text);font-family:var(--font-body);font-size:0.875rem;outline:none;cursor:pointer">
+        <option value="">All Genres</option>
+      </select>
+    </div>
+
+    <!-- Movie Table -->
+    <div class="table-wrap">
+      <table class="admin-table" role="grid">
+        <thead>
+          <tr>
+            <th>Poster</th>
+            <th>Title</th>
+            <th>Genre</th>
+            <th>Rating</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="movie-table-body">
+          <tr><td colspan="5" class="table-loading">Loading movies…</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div><!-- /admin-layout -->
+
+  <!-- ── SLIDE-IN FORM PANEL ── -->
+  <div class="form-panel-overlay" id="form-panel-overlay"></div>
+
+  <div class="movie-form-panel" id="movie-form-panel" role="dialog" aria-modal="true">
+    <div class="form-panel__header">
+      <h2 id="form-title">Add Movie</h2>
+      <button class="btn-close-panel" id="btn-cancel" aria-label="Close panel">✕</button>
+    </div>
+
+    <div class="form-panel__body">
+      <input type="hidden" id="form-movie-id">
+      <form id="movie-form" novalidate>
+
+        <div class="field">
+          <label for="field-title">Movie Title *</label>
+          <input type="text" id="field-title" placeholder="e.g. Inception" required>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="field-genre">Genre *</label>
+            <select id="field-genre" required>
+              <option value="">Select genre…</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="field-rating">Rating (0–10) *</label>
+            <input type="number" id="field-rating" min="0" max="10" step="0.1" placeholder="8.5" required>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="field-year">Release Year</label>
+          <input type="number" id="field-year" min="1900" max="2099" placeholder="2024">
+        </div>
+
+        <div class="field">
+          <label for="field-description">Description</label>
+          <textarea id="field-description" placeholder="Short synopsis…"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="field-poster">Poster Image URL</label>
+          <input type="url" id="field-poster" placeholder="https://…/poster.jpg">
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="field-download">Download Link</label>
+            <input type="url" id="field-download" placeholder="https://…">
+          </div>
+          <div class="field">
+            <label for="field-stream">Stream Link</label>
+            <input type="url" id="field-stream" placeholder="https://…">
+          </div>
+        </div>
+
+      </form>
+    </div>
+
+    <div class="form-panel__footer">
+      <button class="btn btn-ghost" id="btn-cancel-footer">Cancel</button>
+      <button class="btn btn-primary" id="btn-submit" form="movie-form" type="submit">Save Movie</button>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <p>© 2025 MustMovies Admin Panel</p>
+  </footer>
+
+  <script type="module">
+    import { watchAuthState, logOut }                   from './js/auth.js';
+    import { ADMIN_UIDS }                               from './js/firebase-config.js';
+    import { initAdmin, loadMovieTable }                from './js/admin.js';
+    import { subscribeMovies, extractGenres }           from './js/movies.js';
+    import { showToast }                                from './js/ui.js';
+
+    const GENRES = ['Action','Adventure','Comedy','Drama','Horror','Sci-Fi','Thriller','Romance','Animation','Documentary'];
+
+    // ── Auth guard (admin only) ──
+    watchAuthState({
+      onLogin: async (user) => {
+        if (!ADMIN_UIDS.includes(user.uid)) {
+          // Non-admin: redirect
+          alert('Access denied. Admin only.');
+          window.location.href = 'index.html';
+          return;
+        }
+        document.getElementById('header-user-email').textContent = user.email;
+        await setupAdmin();
+      },
+      onLogout: () => { window.location.href = 'login.html'; }
+    });
+
+    async function setupAdmin() {
+      populateGenreDropdowns();
+      await initAdmin();
+      bindStatsUpdater();
+    }
+
+    // ── Populate genre dropdowns in form and filter ──
+    function populateGenreDropdowns() {
+      const formSel   = document.getElementById('field-genre');
+      const filterSel = document.getElementById('table-genre-filter');
+      GENRES.forEach(g => {
+        formSel.innerHTML   += `<option value="${g}">${g}</option>`;
+        filterSel.innerHTML += `<option value="${g}">${g}</option>`;
+      });
+    }
+
+    // ── Live stats from Firestore ──
+    function bindStatsUpdater() {
+      subscribeMovies(movies => {
+        document.getElementById('stat-total').textContent    = movies.length;
+        document.getElementById('stat-genres').textContent   = extractGenres(movies).length;
+        const top = movies.sort((a,b) => (b.rating||0)-(a.rating||0))[0];
+        document.getElementById('stat-top-rated').textContent = top ? top.rating?.toFixed(1) : '—';
+        const latest = movies[0];
+        document.getElementById('stat-latest').textContent = latest ? latest.title.slice(0,18) : '—';
+      });
+    }
+
+    // ── Table filter (client-side) ──
+    const tableSearch      = document.getElementById('table-search');
+    const tableGenreFilter = document.getElementById('table-genre-filter');
+
+    function applyTableFilter() {
+      const q = tableSearch.value.toLowerCase();
+      const g = tableGenreFilter.value;
+      document.querySelectorAll('#movie-table-body tr').forEach(tr => {
+        const cells = tr.querySelectorAll('td');
+        if (cells.length < 3) return;
+        const title = cells[1]?.textContent?.toLowerCase() || '';
+        const genre = cells[2]?.textContent || '';
+        const matchQ = !q || title.includes(q);
+        const matchG = !g || genre === g;
+        tr.style.display = matchQ && matchG ? '' : 'none';
+      });
+    }
+
+    tableSearch.addEventListener('input', applyTableFilter);
+    tableGenreFilter.addEventListener('change', applyTableFilter);
+
+    // ── Panel overlay close ──
+    document.getElementById('form-panel-overlay').addEventListener('click', () => {
+      document.getElementById('movie-form-panel').classList.remove('panel--open');
+      document.getElementById('form-panel-overlay').classList.remove('panel--open');
+    });
+
+    // Sync overlay with panel
+    const observer = new MutationObserver(() => {
+      const open = document.getElementById('movie-form-panel').classList.contains('panel--open');
+      document.getElementById('form-panel-overlay').classList.toggle('panel--open', open);
+    });
+    observer.observe(document.getElementById('movie-form-panel'), { attributes: true, attributeFilter: ['class'] });
+
+    // Cancel footer button
+    document.getElementById('btn-cancel-footer').addEventListener('click', () => {
+      document.getElementById('movie-form-panel').classList.remove('panel--open');
+    });
+
+    // Form submit → btn-submit triggers form submit via form attribute
+    document.getElementById('btn-submit').addEventListener('click', (e) => {
+      document.getElementById('movie-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+
+    // ── Logout ──
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      try { await logOut(); } catch { showToast('Logout failed.', 'error'); }
+    });
+  </script>
+
+</body>
+</html>

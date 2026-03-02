@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Must Movies — Discover Cinema</title>
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+
+  <!-- ── HEADER ── -->
+  <header class="site-header" role="banner">
+    <!-- Sidebar toggle -->
+    <button class="btn-icon-toggle" id="sidebar-toggle" aria-label="Toggle sidebar" title="Toggle sidebar">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="3" y1="6"  x2="21" y2="6"/>
+        <line x1="3" y1="12" x2="21" y2="12"/>
+        <line x1="3" y1="18" x2="21" y2="18"/>
+      </svg>
+    </button>
+
+    <!-- Logo -->
+    <div class="site-header__logo" aria-label="Must Movies">MUST<span>MOVIES</span></div>
+
+    <!-- Search -->
+    <div class="header-search" role="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" opacity="0.4">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input type="search" id="search-input" placeholder="Search movies, genres…" aria-label="Search movies">
+    </div>
+
+    <!-- Actions -->
+    <div class="header-actions">
+      <span class="header-user" id="header-user-email"></span>
+      <a href="admin.html" class="btn btn-ghost" id="admin-link" style="display:none">Admin</a>
+      <button class="btn btn-ghost" id="logout-btn">Sign Out</button>
+    </div>
+  </header>
+
+  <!-- ── APP LAYOUT ── -->
+  <div class="app-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar" role="navigation" aria-label="Genre navigation">
+      <div class="sidebar__inner">
+        <div class="sidebar__section-title">Browse Genres</div>
+        <ul class="genre-list" id="genre-list" role="list">
+          <!-- Populated by JS -->
+        </ul>
+
+        <div class="sidebar__divider"></div>
+
+        <div class="sidebar__section-title">Pages</div>
+        <a href="index.html" class="sidebar__nav-link">
+          🏠 <span>Home</span>
+        </a>
+        <a href="admin.html" class="sidebar__nav-link" id="sidebar-admin-link" style="display:none">
+          ⚙️ <span>Admin Panel</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content" role="main">
+
+      <!-- Genre filter banner (shown when genre selected) -->
+      <div class="genre-banner" id="genre-banner" style="display:none">
+        <div class="genre-banner__text">
+          <h2 id="genre-banner-name"></h2>
+          <p id="genre-banner-count"></p>
+        </div>
+        <button class="genre-banner__clear btn btn-ghost" id="clear-genre">✕ Show All</button>
+      </div>
+
+      <!-- Search results section -->
+      <section id="search-results-section">
+        <div class="section-header">
+          <h2 class="section-title">Search Results <span id="search-query-label"></span></h2>
+        </div>
+        <div class="movie-grid" id="search-results-grid"></div>
+      </section>
+
+      <!-- Dynamic genre sections -->
+      <div id="genre-sections-container">
+        <!-- Populated by JS -->
+      </div>
+
+    </main>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <p>© 2025 MustMovies — Discover Cinema</p>
+  </footer>
+
+  <!-- Homepage Script -->
+  <script type="module">
+    import { watchAuthState, logOut, currentUser } from './js/auth.js';
+    import { subscribeMovies, extractGenres }       from './js/movies.js';
+    import { createMovieCard, renderSkeletons, showToast } from './js/ui.js';
+    import { ADMIN_UIDS }                           from './js/firebase-config.js';
+
+    // Genre icons map
+    const GENRE_ICONS = {
+      Action: '💥', Adventure: '🗺️', Comedy: '😄', Drama: '🎭',
+      Horror: '👻', 'Sci-Fi': '🚀', Thriller: '🔪', Romance: '💕',
+      Animation: '🎨', Documentary: '🎥'
+    };
+
+    const FEATURED_GENRES = ['Action', 'Drama', 'Sci-Fi', 'Horror', 'Comedy', 'Adventure'];
+    const MOVIES_PER_SECTION = 9;
+
+    let allMovies  = [];
+    let activeGenre = null;
+
+    // ── Auth Guard ──
+    watchAuthState({
+      onLogin:  (user) => initApp(user),
+      onLogout: ()     => { window.location.href = 'login.html'; }
+    });
+
+    function initApp(user) {
+      // Show user email
+      document.getElementById('header-user-email').textContent = user.email;
+
+      // Show admin link if admin
+      if (ADMIN_UIDS.includes(user.uid)) {
+        document.getElementById('admin-link').style.display = 'inline-flex';
+        document.getElementById('sidebar-admin-link').style.display = 'flex';
+      }
+
+      // Show skeletons while loading
+      showLoadingState();
+
+      // Subscribe to real-time movie updates
+      subscribeMovies(movies => {
+        allMovies = movies;
+        renderAll();
+        buildSidebar();
+      });
+    }
+
+    // ── Sidebar ──
+    function buildSidebar() {
+      const genres = extractGenres(allMovies);
+      const list = document.getElementById('genre-list');
+      list.innerHTML = '';
+
+      // "All" option
+      const allItem = document.createElement('li');
+      allItem.className = `genre-item${activeGenre === null ? ' active' : ''}`;
+      allItem.innerHTML = `<span class="genre-item__icon">🎬</span><span>All Movies</span><span class="genre-item__count">${allMovies.length}</span>`;
+      allItem.addEventListener('click', () => setGenre(null));
+      list.appendChild(allItem);
+
+      genres.forEach(g => {
+        const count = allMovies.filter(m => m.genre === g).length;
+        const li = document.createElement('li');
+        li.className = `genre-item${activeGenre === g ? ' active' : ''}`;
+        li.innerHTML = `<span class="genre-item__icon">${GENRE_ICONS[g] || '🎞️'}</span><span>${g}</span><span class="genre-item__count">${count}</span>`;
+        li.addEventListener('click', () => setGenre(g));
+        list.appendChild(li);
+      });
+    }
+
+    // ── Genre filter ──
+    function setGenre(genre) {
+      activeGenre = genre;
+      clearSearch();
+      renderAll();
+      buildSidebar();
+
+      const banner = document.getElementById('genre-banner');
+      if (genre) {
+        const count = allMovies.filter(m => m.genre === genre).length;
+        document.getElementById('genre-banner-name').textContent = genre.toUpperCase();
+        document.getElementById('genre-banner-count').textContent = `${count} movies`;
+        banner.style.display = 'flex';
+        // On mobile close sidebar
+        if (window.innerWidth <= 900) sidebar.classList.add('collapsed');
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+
+    document.getElementById('clear-genre').addEventListener('click', () => setGenre(null));
+
+    // ── Render main content ──
+    function renderAll() {
+      const container = document.getElementById('genre-sections-container');
+      container.innerHTML = '';
+
+      const movies = activeGenre
+        ? allMovies.filter(m => m.genre === activeGenre)
+        : allMovies;
+
+      if (movies.length === 0) {
+        container.innerHTML = `<div class="empty-state"><div class="empty-state__icon">🎬</div><div class="empty-state__title">No movies found</div><p>Add movies via the Admin panel.</p></div>`;
+        return;
+      }
+
+      if (activeGenre) {
+        // Single genre view: show all
+        const section = buildGenreSection(activeGenre, movies);
+        container.appendChild(section);
+      } else {
+        // Homepage: show featured genres
+        const genreOrder = FEATURED_GENRES.filter(g => allMovies.some(m => m.genre === g));
+        // Also add any genres not in featured list
+        const otherGenres = extractGenres(allMovies).filter(g => !FEATURED_GENRES.includes(g));
+        const allGenres = [...genreOrder, ...otherGenres];
+
+        allGenres.forEach(g => {
+          const gMovies = allMovies.filter(m => m.genre === g).slice(0, MOVIES_PER_SECTION);
+          if (gMovies.length === 0) return;
+          const section = buildGenreSection(g, gMovies, true);
+          container.appendChild(section);
+        });
+      }
+    }
+
+    function buildGenreSection(genre, movies, showSeeAll = false) {
+      const section = document.createElement('section');
+      section.className = 'genre-section';
+
+      const header = document.createElement('div');
+      header.className = 'section-header';
+      header.innerHTML = `
+        <h2 class="section-title">${GENRE_ICONS[genre] || '🎞️'} <span>${genre}</span></h2>
+        ${showSeeAll ? `<span class="section-see-all" data-genre="${genre}">See all →</span>` : ''}
+      `;
+      section.appendChild(header);
+
+      const grid = document.createElement('div');
+      grid.className = 'movie-grid';
+      movies.forEach(m => grid.appendChild(createMovieCard(m)));
+      section.appendChild(grid);
+
+      // See all click
+      header.querySelector('.section-see-all')?.addEventListener('click', (e) => {
+        setGenre(e.target.dataset.genre);
+      });
+
+      return section;
+    }
+
+    // ── Loading state ──
+    function showLoadingState() {
+      const container = document.getElementById('genre-sections-container');
+      container.innerHTML = '';
+      FEATURED_GENRES.forEach(g => {
+        const section = document.createElement('section');
+        section.className = 'genre-section';
+        section.innerHTML = `<div class="section-header"><h2 class="section-title">${GENRE_ICONS[g] || '🎞️'} <span>${g}</span></h2></div>`;
+        const grid = document.createElement('div');
+        grid.className = 'movie-grid';
+        renderSkeletons(grid, 9);
+        section.appendChild(grid);
+        container.appendChild(section);
+      });
+    }
+
+    // ── Search ──
+    const searchInput = document.getElementById('search-input');
+    let searchTimeout;
+    searchInput.addEventListener('input', () => {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(() => doSearch(searchInput.value.trim()), 250);
+    });
+
+    function doSearch(q) {
+      const resultsSection = document.getElementById('search-results-section');
+      const mainSections   = document.getElementById('genre-sections-container');
+      const banner         = document.getElementById('genre-banner');
+
+      if (!q) {
+        resultsSection.classList.remove('active');
+        mainSections.style.display = '';
+        banner.style.display = activeGenre ? 'flex' : 'none';
+        return;
+      }
+
+      const lower   = q.toLowerCase();
+      const results = allMovies.filter(m =>
+        m.title?.toLowerCase().includes(lower) ||
+        m.genre?.toLowerCase().includes(lower) ||
+        m.description?.toLowerCase().includes(lower)
+      );
+
+      document.getElementById('search-query-label').textContent = `"${q}"`;
+      const grid = document.getElementById('search-results-grid');
+      grid.innerHTML = '';
+
+      if (results.length === 0) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-state__icon">🔍</div><div class="empty-state__title">No results for "${q}"</div></div>`;
+      } else {
+        results.forEach(m => grid.appendChild(createMovieCard(m)));
+      }
+
+      resultsSection.classList.add('active');
+      mainSections.style.display = 'none';
+      banner.style.display = 'none';
+    }
+
+    function clearSearch() {
+      searchInput.value = '';
+      document.getElementById('search-results-section').classList.remove('active');
+      document.getElementById('genre-sections-container').style.display = '';
+    }
+
+    // ── Sidebar toggle ──
+    const sidebar = document.getElementById('sidebar');
+    document.getElementById('sidebar-toggle').addEventListener('click', () => {
+      sidebar.classList.toggle('collapsed');
+    });
+
+    // ── Logout ──
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      try {
+        await logOut();
+      } catch (e) {
+        showToast('Logout failed.', 'error');
+      }
+    });
+  </script>
+
+</body>
+</html>

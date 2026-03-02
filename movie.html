@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Must Movies — Loading…</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/movie.css">
+</head>
+<body>
+
+  <!-- ── HEADER ── -->
+  <header class="site-header" role="banner">
+    <div class="site-header__logo">MUST<span>MOVIES</span></div>
+    <div class="header-actions">
+      <a href="index.html" class="btn btn-ghost">← Back to Home</a>
+      <button class="btn btn-ghost" id="logout-btn">Sign Out</button>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main>
+    <div class="movie-detail-wrap" id="movie-detail-wrap">
+      <!-- Content injected by JS -->
+      <div class="detail-loading">
+        <div class="mm-spinner" style="margin: 0 auto 16px;"></div>
+        <p>Loading movie…</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <p>© 2025 MustMovies — Discover Cinema</p>
+  </footer>
+
+  <script type="module">
+    import { watchAuthState, logOut } from './js/auth.js';
+    import { getMovie, getAllMovies } from './js/movies.js';
+    import { createMovieCard, getParam, renderStars, showToast } from './js/ui.js';
+
+    // ── Auth guard ──
+    watchAuthState({
+      onLogin:  () => loadPage(),
+      onLogout: () => { window.location.href = 'login.html'; }
+    });
+
+    async function loadPage() {
+      const id = getParam('id');
+      if (!id) {
+        renderError('No movie ID provided.');
+        return;
+      }
+
+      try {
+        const movie = await getMovie(id);
+        if (!movie) { renderError('Movie not found.'); return; }
+
+        document.title = `${movie.title} — MustMovies`;
+        renderMovie(movie);
+        loadRelated(movie);
+      } catch (err) {
+        console.error(err);
+        renderError('Failed to load movie.');
+      }
+    }
+
+    function renderMovie(movie) {
+      const wrap = document.getElementById('movie-detail-wrap');
+      const stars = renderStars(movie.rating || 0);
+
+      wrap.innerHTML = `
+        <button class="btn-back" onclick="history.back()">
+          ← Back
+        </button>
+
+        <div class="movie-detail">
+          <!-- Poster -->
+          <div class="movie-detail__poster-col">
+            <img
+              class="movie-detail__poster"
+              src="${movie.posterUrl || 'assets/placeholder.jpg'}"
+              alt="${movie.title}"
+              onerror="this.src='assets/placeholder.jpg'"
+            >
+          </div>
+
+          <!-- Info -->
+          <div class="movie-detail__meta">
+            <span class="movie-detail__genre-badge">${movie.genre || 'Unknown'}</span>
+
+            <h1 class="movie-detail__title">${movie.title}</h1>
+
+            <div class="movie-detail__rating-row">
+              <div class="movie-detail__stars">${stars}</div>
+              <div class="movie-detail__score">${movie.rating?.toFixed(1) ?? '—'}<span>/10</span></div>
+              ${movie.releaseYear ? `<span class="movie-detail__year">${movie.releaseYear}</span>` : ''}
+            </div>
+
+            <p class="movie-detail__description">${movie.description || 'No description available.'}</p>
+
+            <div class="movie-detail__actions">
+              ${movie.streamLink && movie.streamLink !== '#'
+                ? `<a href="${movie.streamLink}" target="_blank" rel="noopener" class="btn-stream">▶ Watch Now</a>`
+                : `<button class="btn-stream" onclick="alert('Streaming not available.')">▶ Watch Now</button>`
+              }
+              ${movie.downloadLink && movie.downloadLink !== '#'
+                ? `<a href="${movie.downloadLink}" target="_blank" rel="noopener" class="btn-download">⬇ Download</a>`
+                : `<button class="btn-download" onclick="alert('Download not available.')">⬇ Download</button>`
+              }
+            </div>
+
+            <div class="movie-detail__info-grid">
+              <div class="info-item">
+                <div class="info-item__label">Genre</div>
+                <div class="info-item__value">${movie.genre || '—'}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-item__label">Rating</div>
+                <div class="info-item__value">${movie.rating?.toFixed(1) ?? '—'} / 10</div>
+              </div>
+              <div class="info-item">
+                <div class="info-item__label">Year</div>
+                <div class="info-item__value">${movie.releaseYear || '—'}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-item__label">ID</div>
+                <div class="info-item__value" style="font-size:0.75rem;opacity:0.5">${movie.id}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Related movies placeholder -->
+        <section class="related-section">
+          <h2 class="section-title">More <span>${movie.genre}</span> Movies</h2>
+          <div class="movie-grid" id="related-grid">
+            <p style="color:var(--c-text-muted);grid-column:1/-1">Loading related…</p>
+          </div>
+        </section>
+      `;
+    }
+
+    async function loadRelated(currentMovie) {
+      try {
+        const all = await getAllMovies();
+        const related = all
+          .filter(m => m.genre === currentMovie.genre && m.id !== currentMovie.id)
+          .slice(0, 6);
+
+        const grid = document.getElementById('related-grid');
+        if (!grid) return;
+        grid.innerHTML = '';
+
+        if (related.length === 0) {
+          grid.innerHTML = `<p style="color:var(--c-text-muted)">No related movies found.</p>`;
+          return;
+        }
+        related.forEach(m => grid.appendChild(createMovieCard(m)));
+      } catch (err) {
+        console.error('Failed to load related movies', err);
+      }
+    }
+
+    function renderError(msg) {
+      document.getElementById('movie-detail-wrap').innerHTML =
+        `<div class="detail-error"><p style="font-size:2rem;margin-bottom:12px">⚠️</p><p>${msg}</p><a href="index.html" class="btn btn-primary" style="display:inline-flex;margin-top:20px">← Go Home</a></div>`;
+    }
+
+    // ── Logout ──
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      try { await logOut(); } catch (e) { showToast('Logout failed.', 'error'); }
+    });
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,166 @@
+/* ============================================================
+   login.css — Must Movies Login Page Styles
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+:root {
+  --c-bg:       #080c12;
+  --c-surface:  #0f1520;
+  --c-surface2: #161d2a;
+  --c-border:   #ffffff10;
+  --c-gold:     #d4a841;
+  --c-gold-l:   #f0c55a;
+  --c-red:      #e63946;
+  --c-text:     #e8eaf0;
+  --c-muted:    #7a869a;
+  --font-disp:  'Bebas Neue', sans-serif;
+  --font-body:  'DM Sans', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font-body);
+  background: var(--c-bg);
+  color: var(--c-text);
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+  position: relative; overflow: hidden;
+}
+
+/* ── Cinematic background ── */
+.login-bg {
+  position: fixed; inset: 0; z-index: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 50%, #d4a84114 0%, transparent 60%),
+    radial-gradient(ellipse 60% 80% at 80% 30%, #e6394610 0%, transparent 55%),
+    radial-gradient(ellipse 100% 100% at 50% 100%, #0f152020 0%, transparent 70%),
+    linear-gradient(180deg, #080c12 0%, #0c1019 100%);
+}
+
+/* Subtle film-grain overlay */
+.login-bg::after {
+  content: '';
+  position: absolute; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity: 0.4; pointer-events: none;
+}
+
+/* ── Card ── */
+.login-card {
+  position: relative; z-index: 1;
+  width: 100%; max-width: 420px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: 20px;
+  padding: 44px 40px;
+  box-shadow: 0 32px 80px #00000070, 0 0 0 1px #ffffff05 inset;
+  animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(32px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Logo ── */
+.login-logo {
+  text-align: center; margin-bottom: 32px;
+}
+.login-logo__title {
+  font-family: var(--font-disp);
+  font-size: 2.6rem; letter-spacing: 4px;
+  color: var(--c-gold);
+  line-height: 1;
+}
+.login-logo__title span { color: var(--c-text); }
+.login-logo__tagline {
+  margin-top: 6px; font-size: 0.8rem;
+  color: var(--c-muted); letter-spacing: 1.5px; text-transform: uppercase;
+}
+
+/* ── Tab switcher ── */
+.login-tabs {
+  display: flex; background: var(--c-surface2);
+  border-radius: 10px; padding: 4px; margin-bottom: 28px;
+  border: 1px solid var(--c-border);
+}
+.login-tab {
+  flex: 1; padding: 9px; border: none; background: none;
+  color: var(--c-muted); font-family: var(--font-body);
+  font-size: 0.875rem; font-weight: 500;
+  border-radius: 7px; cursor: pointer;
+  transition: 0.2s ease;
+}
+.login-tab.active {
+  background: var(--c-gold);
+  color: #000; box-shadow: 0 2px 8px #d4a84140;
+}
+
+/* ── Form ── */
+.login-form { display: flex; flex-direction: column; gap: 16px; }
+
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-label { font-size: 0.8rem; font-weight: 500; color: var(--c-muted); letter-spacing: 0.5px; }
+.form-input {
+  background: var(--c-surface2); border: 1px solid var(--c-border);
+  border-radius: 10px; padding: 13px 16px;
+  color: var(--c-text); font-family: var(--font-body); font-size: 0.9rem;
+  outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+}
+.form-input:focus {
+  border-color: var(--c-gold);
+  box-shadow: 0 0 0 3px #d4a84118;
+}
+.form-input::placeholder { color: #3d4a5c; }
+
+.form-error {
+  background: #e6394615; border: 1px solid #e6394640;
+  border-radius: 8px; padding: 10px 14px;
+  font-size: 0.82rem; color: var(--c-red);
+  display: none;
+}
+.form-error.visible { display: block; }
+
+.btn-submit {
+  background: var(--c-gold); color: #000;
+  border: none; border-radius: 10px;
+  padding: 14px; font-family: var(--font-body);
+  font-size: 0.95rem; font-weight: 600;
+  cursor: pointer; margin-top: 4px;
+  transition: 0.2s ease;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-submit:hover { background: var(--c-gold-l); transform: translateY(-1px); }
+.btn-submit:active { transform: translateY(0); }
+.btn-submit:disabled { opacity: 0.6; pointer-events: none; }
+
+.login-divider {
+  text-align: center; font-size: 0.75rem; color: var(--c-muted);
+  margin: 4px 0; position: relative;
+}
+.login-divider::before, .login-divider::after {
+  content: ''; position: absolute; top: 50%;
+  width: 38%; height: 1px; background: var(--c-border);
+}
+.login-divider::before { left: 0; }
+.login-divider::after { right: 0; }
+
+/* ── Toast ── */
+.mm-toast {
+  position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: #161d2a; border: 1px solid #ffffff10;
+  color: var(--c-text); padding: 12px 24px;
+  border-radius: 12px; font-size: 0.875rem;
+  opacity: 0; transition: 0.3s; z-index: 9999;
+}
+.mm-toast--visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+.mm-toast--success { border-color: #2ea44f; color: #56d178; }
+.mm-toast--error   { border-color: var(--c-red); color: var(--c-red); }
+
+/* ── Mobile ── */
+@media (max-width: 460px) {
+  .login-card { padding: 32px 24px; }
+  .login-logo__title { font-size: 2rem; }
+}

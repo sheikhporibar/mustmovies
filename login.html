@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Must Movies — Sign In</title>
+  <link rel="stylesheet" href="css/login.css">
+</head>
+<body>
+
+  <!-- Cinematic background -->
+  <div class="login-bg"></div>
+
+  <!-- Login Card -->
+  <main class="login-card" role="main">
+
+    <!-- Logo -->
+    <div class="login-logo">
+      <div class="login-logo__title">MUST<span>MOVIES</span></div>
+      <div class="login-logo__tagline">Your cinematic universe</div>
+    </div>
+
+    <!-- Tab Switcher: Sign In / Sign Up -->
+    <div class="login-tabs" role="tablist">
+      <button class="login-tab active" id="tab-signin" role="tab" aria-selected="true">Sign In</button>
+      <button class="login-tab"        id="tab-signup" role="tab" aria-selected="false">Create Account</button>
+    </div>
+
+    <!-- Error message -->
+    <div class="form-error" id="auth-error" role="alert"></div>
+
+    <!-- Sign In Form -->
+    <form class="login-form" id="signin-form" novalidate>
+      <div class="form-group">
+        <label class="form-label" for="signin-email">Email</label>
+        <input class="form-input" type="email" id="signin-email" placeholder="you@example.com" autocomplete="email" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="signin-password">Password</label>
+        <input class="form-input" type="password" id="signin-password" placeholder="••••••••" autocomplete="current-password" required>
+      </div>
+      <button class="btn-submit" type="submit" id="signin-btn">
+        <span id="signin-btn-text">Sign In</span>
+      </button>
+    </form>
+
+    <!-- Sign Up Form (hidden by default) -->
+    <form class="login-form" id="signup-form" style="display:none;" novalidate>
+      <div class="form-group">
+        <label class="form-label" for="signup-email">Email</label>
+        <input class="form-input" type="email" id="signup-email" placeholder="you@example.com" autocomplete="email" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="signup-password">Password</label>
+        <input class="form-input" type="password" id="signup-password" placeholder="Min 6 characters" autocomplete="new-password" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="signup-confirm">Confirm Password</label>
+        <input class="form-input" type="password" id="signup-confirm" placeholder="Repeat password" autocomplete="new-password" required>
+      </div>
+      <button class="btn-submit" type="submit" id="signup-btn">
+        <span id="signup-btn-text">Create Account</span>
+      </button>
+    </form>
+
+  </main>
+
+  <!-- Login Page Script -->
+  <script type="module">
+    import { signIn, signUp, watchAuthState } from './js/auth.js';
+    import { showToast } from './js/ui.js';
+
+    // ── Redirect if already logged in ──
+    watchAuthState({
+      onLogin:  () => { window.location.href = 'index.html'; },
+      onLogout: () => { /* stay on login page */ }
+    });
+
+    // ── Tab switching ──
+    const tabs = {
+      signin: document.getElementById('tab-signin'),
+      signup: document.getElementById('tab-signup')
+    };
+    const forms = {
+      signin: document.getElementById('signin-form'),
+      signup: document.getElementById('signup-form')
+    };
+
+    function switchTab(active) {
+      Object.keys(tabs).forEach(k => {
+        tabs[k].classList.toggle('active', k === active);
+        tabs[k].setAttribute('aria-selected', k === active);
+        forms[k].style.display = k === active ? 'flex' : 'none';
+      });
+      clearError();
+    }
+
+    tabs.signin.addEventListener('click', () => switchTab('signin'));
+    tabs.signup.addEventListener('click', () => switchTab('signup'));
+
+    // ── Error helper ──
+    function showError(msg) {
+      const el = document.getElementById('auth-error');
+      el.textContent = msg;
+      el.classList.add('visible');
+    }
+    function clearError() {
+      document.getElementById('auth-error').classList.remove('visible');
+    }
+
+    // ── Sign In ──
+    document.getElementById('signin-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearError();
+      const email    = document.getElementById('signin-email').value.trim();
+      const password = document.getElementById('signin-password').value;
+      const btn      = document.getElementById('signin-btn');
+      const txt      = document.getElementById('signin-btn-text');
+
+      btn.disabled = true;
+      txt.textContent = 'Signing in…';
+
+      try {
+        await signIn(email, password);
+        // onLogin callback above will redirect
+      } catch (err) {
+        showError(friendlyError(err.code));
+        btn.disabled = false;
+        txt.textContent = 'Sign In';
+      }
+    });
+
+    // ── Sign Up ──
+    document.getElementById('signup-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearError();
+      const email    = document.getElementById('signup-email').value.trim();
+      const password = document.getElementById('signup-password').value;
+      const confirm  = document.getElementById('signup-confirm').value;
+      const btn      = document.getElementById('signup-btn');
+      const txt      = document.getElementById('signup-btn-text');
+
+      if (password !== confirm) { showError('Passwords do not match.'); return; }
+      if (password.length < 6)  { showError('Password must be at least 6 characters.'); return; }
+
+      btn.disabled = true;
+      txt.textContent = 'Creating account…';
+
+      try {
+        await signUp(email, password);
+        showToast('Account created! Welcome.', 'success');
+        // onLogin callback will redirect
+      } catch (err) {
+        showError(friendlyError(err.code));
+        btn.disabled = false;
+        txt.textContent = 'Create Account';
+      }
+    });
+
+    // ── Human-readable Firebase errors ──
+    function friendlyError(code) {
+      const map = {
+        'auth/user-not-found':      'No account found with this email.',
+        'auth/wrong-password':      'Incorrect password.',
+        'auth/email-already-in-use':'This email is already registered.',
+        'auth/invalid-email':       'Please enter a valid email address.',
+        'auth/weak-password':       'Password is too weak.',
+        'auth/too-many-requests':   'Too many attempts. Please try again later.',
+        'auth/invalid-credential':  'Invalid email or password.',
+      };
+      return map[code] || 'An error occurred. Please try again.';
+    }
+  </script>
+
+</body>
+</html>
